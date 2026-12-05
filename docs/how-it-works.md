@@ -59,6 +59,8 @@ In Wonderdraft 1.1.8.2, on 2026-12-03:
 - An 8192 x 8192 map with 64 px squares at 128 PPI (16384 x 16384) took about
   90 seconds and 3.7 GB of memory, and wrote a 219 MB file.
 
-Not yet tried: the save dialog, pointed hexes and a moved grid
-offset (both tested only in the offline tests), and imports into Roll20 and
-Foundry VTT.
+On 2026-12-05, an export saved through the save dialog was imported into
+Foundry VTT and worked (tested by the maintainer).
+
+Not yet tried: pointed hexes and a moved grid offset (both tested only in
+the offline tests), and imports into Roll20.

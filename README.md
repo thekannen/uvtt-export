@@ -12,8 +12,8 @@ read Universal VTT, such as Roll20 and Foundry VTT.
 covering install, the export options, grids and tabletops, and
 troubleshooting.
 
-Tested in Wonderdraft 1.1.8.2. Imports into Roll20 and Foundry VTT are not
-yet tried.
+Tested in Wonderdraft 1.1.8.2, and an export imported into Foundry VTT.
+Imports into Roll20 are not yet tried.
 
 This mod is unofficial and free. It is not made, sponsored or endorsed by
 Megasploot or Tailwind Games, LLC, who make Wonderdraft. It needs a copy of
