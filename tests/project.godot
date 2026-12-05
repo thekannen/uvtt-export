@@ -1,0 +1,7 @@
+; Test project for UVTT Export. Run tools/test.ps1.
+
+config_version=3
+
+[application]
+
+config/name="uvtt-export-tests"
