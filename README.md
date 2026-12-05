@@ -8,9 +8,12 @@ Adds "Universal VTT" to Wonderdraft's export options. The .dd2vtt file carries
 the map image and its grid scale, for importing into virtual tabletops that
 read Universal VTT, such as Roll20 and Foundry VTT.
 
+**Docs: [knownframe.com/uvtt-export/docs](https://knownframe.com/uvtt-export/docs/)**,
+covering install, the export options, grids and tabletops, and
+troubleshooting.
+
 Tested in Wonderdraft 1.1.8.2. Imports into Roll20 and Foundry VTT are not
-yet tried. How it works and what was tested:
-[docs/how-it-works.md](docs/how-it-works.md).
+yet tried.
 
 This mod is unofficial and free. It is not made, sponsored or endorsed by
 Megasploot or Tailwind Games, LLC, who make Wonderdraft. It needs a copy of
@@ -30,54 +33,21 @@ offers new releases.
 
 ## Use
 
-1. Open a map.
-2. Choose **Export**, and pick **Universal VTT** in the export type list.
-3. Set the options and press **Export**, then choose where to save the file.
+Open a map, choose **Export**, pick **Universal VTT**, set the options and
+press **Export**.
 
 ![The Export window with Universal VTT picked: grid, presets, Grid PPI, cell size and the output size](docs/images/export-options.png)
 
-| Option | What it does |
-|---|---|
-| Draw the map's grid | Keep Wonderdraft's grid lines in the image, or leave them out and let the tabletop draw its own. |
-| Grid Presets | Common pixels-per-cell sizes: Roll20 (70), Foundry VTT (100), Fantasy Grounds (50). |
-| Grid PPI | Pixels per grid cell in the exported image, 50 to 400. |
-| Cell size | Shown only when the map has no grid: how many map pixels make one cell. |
-
-The readout shows the image size and an upper bound for the file size. Images
-are limited to 16384 pixels a side; the readout says the largest Grid PPI that
-fits. Large exports take a while (a 16384-pixel export took about 90 seconds)
-and need several GB of memory.
-
-**Square grids** line up with the tabletop's grid: the image starts on a grid
-line, and one cell is exactly Grid PPI pixels.
-
-**Hex grids** export too, with one hex (across its flat sides) as one cell.
-The Universal VTT format has no hex setting, so the tabletop makes a square
-grid: switch the scene's grid to hex there, and adjust its size and offset if
-the hexes don't sit on the drawn ones. Leaving the grid out of the image
-avoids two grids that disagree.
-
-The file has no walls, doors or lights (a Wonderdraft map has none). It marks
-the lighting as baked in with full ambient light, so the map is not dark when
-it opens. If a tabletop darkens it anyway, turn off its dynamic lighting or fog
-for that scene.
+The options, square and hex grids, and what to set in your tabletop:
+[Export a map](https://knownframe.com/uvtt-export/docs/export/) and
+[Grids and tabletops](https://knownframe.com/uvtt-export/docs/grids-and-tabletops/).
 
 ## What it touches
 
-- **Network:** none. The mod sends and receives nothing, and needs no
-  account.
-- **Your files:** it writes the `.dd2vtt` file where you choose to save it,
-  replacing the file if you pick one that already exists.
-- **Its data folder** (Cartouche's `data\uvtt-export`): your last export
-  options (`settings.json`), and the render while an export runs, deleted
-  when it finishes.
-- **Wonderdraft:** it adds the Universal VTT entry, its options and an
-  Export button to the Export window. While it exports, it shows or hides the
-  map's grid as you chose and sets the export's zoom, then puts both back.
-  It remembers the folder you saved in, as Wonderdraft's own export does. The
-  map itself is never changed.
-- **Open folder:** if Wonderdraft's "open folder when finished" box is
-  ticked, it opens the folder in your file manager afterwards.
+No network: the mod sends and receives nothing, and needs no account. It
+writes the `.dd2vtt` file where you save it, keeps your last export options
+in Cartouche's data folder, and never changes the map. The details:
+[What it touches](https://knownframe.com/uvtt-export/docs/what-it-touches/).
 
 ## Develop
 
@@ -101,6 +71,9 @@ it with `cartouche validate mod`.
    `dist\mod.json`, the release manifest (the ZIP's address and SHA-256).
 3. Make a GitHub release tagged `<version>` (no `v`), marked Latest, and
    attach both files.
+4. If what users see or do changed, update the
+   [docs](https://knownframe.com/uvtt-export/docs/) for the release, taking a
+   snapshot of the current docs first.
 
 `tools\make_icon.py` redraws `mod\icon.png`.
 

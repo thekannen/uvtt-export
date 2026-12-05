@@ -1,5 +1,10 @@
 # How UVTT Export works
 
+User docs, kept up to date for each release:
+[knownframe.com/uvtt-export/docs](https://knownframe.com/uvtt-export/docs/),
+whose [How it works](https://knownframe.com/uvtt-export/docs/how-it-works/)
+page is the published copy of this one.
+
 ## The export
 
 Picking **Universal VTT** in Wonderdraft's Export window shows the mod's
