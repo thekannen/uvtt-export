@@ -67,3 +67,19 @@ func test_square_phase_snaps_near_cell():
 	t.assert_near(_core().square_phase(1000, 0.3, 100), 0, "near cell snaps")
 	t.assert_near(_core().square_phase(1000, 30, 100), 30, "plain phase")
 	return true
+
+
+func test_bad_grid_size_falls_back_to_cell():
+	for size in [0, -64, "big", null]:
+		var p = _core().plan_export(1920, 1080, _grid(1, size, Vector2(0, 0)), 100, 100)
+		t.assert_true(p["ok"], "ok with size " + str(size))
+		t.assert_near(p["cell"], 100, "fallback cell for size " + str(size))
+		t.assert_true(p["out_w"] > 0 and p["out_h"] > 0, "positive output for size " + str(size))
+	return true
+
+
+func test_bad_offset_counts_as_zero():
+	var p = _core().plan_export(1920, 1080, _grid(1, 128, "nonsense"), 100, 100)
+	t.assert_true(p["ok"], "ok")
+	t.assert_near(p["crop"].x, 64, "crop x as with no offset")
+	return true

@@ -102,11 +102,20 @@ func test_render_that_never_finishes_is_given_up():
 	g.canvas.grid.visible = true
 	r.run({"grid": false, "ppi": 100, "cell": 100, "trace": true, "open_folder": false,
 		"grid_settings": _square(128), "path": out})
+	# Given up: says so, but Wonderdraft is still rendering, so nothing is
+	# touched until it has finished.
+	t.assert_true(g.editor.warning_dialog.text.find("did not finish") != -1, "message: " + g.editor.warning_dialog.text)
+	t.assert_eq(File.new().file_exists(out), false, "no file")
+	t.assert_eq(r.busy, true, "still busy while Wonderdraft renders")
+	t.assert_eq(export_dialog.export_trace, true, "settings left alone mid-render")
+	r.finish_late()
+	t.assert_eq(r.busy, true, "still busy")
+	export_dialog.is_exporting = false
+	r.finish_late()
 	t.assert_eq(g.canvas.grid.visible, true, "grid visible again")
 	t.assert_eq(export_dialog.export_trace, false, "trace setting put back")
+	t.assert_eq(File.new().file_exists(data.plus_file("render.png")), false, "late render removed")
 	t.assert_eq(r.busy, false, "not busy")
-	t.assert_eq(File.new().file_exists(out), false, "no file")
-	t.assert_true(g.editor.warning_dialog.text.find("did not finish") != -1, "message: " + g.editor.warning_dialog.text)
 	r.free()
 	_fake().teardown(t.root)
 	return true
@@ -147,6 +156,20 @@ func test_second_run_while_busy_says_so():
 	r.run({"grid": true, "ppi": 100, "cell": 100, "trace": false, "open_folder": false,
 		"grid_settings": null, "path": OS.get_user_data_dir().plus_file("busy2.dd2vtt")})
 	t.assert_true(g.editor.warning_dialog.text.find("already running") != -1, "message: " + g.editor.warning_dialog.text)
+	r.free()
+	_fake().teardown(t.root)
+	return true
+
+
+func test_dd2vtt_added_unless_already_there():
+	var g = _fake().build(t.root)
+	var r = _runner(_data())
+	var base = OS.get_user_data_dir()
+	for pair in [["ext_a.v2", "ext_a.v2.dd2vtt"], ["ext_b", "ext_b.dd2vtt"], ["ext_c.DD2VTT", "ext_c.DD2VTT"]]:
+		Directory.new().remove(base.plus_file(pair[1]))
+		r.run({"grid": true, "ppi": 100, "cell": 100, "trace": false, "open_folder": false,
+			"grid_settings": _square(128), "path": base.plus_file(pair[0])})
+		t.assert_true(File.new().file_exists(base.plus_file(pair[1])), "written as " + pair[1])
 	r.free()
 	_fake().teardown(t.root)
 	return true

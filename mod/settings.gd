@@ -36,8 +36,11 @@ static func load_settings(data_dir):
 		d["ppi"] = int(parsed["ppi"])
 	if _num_in(parsed, "preset", 0, Core.PRESETS.size() - 1):
 		d["preset"] = int(parsed["preset"])
-	if _num_in(parsed, "cell", 16, 512):
+	if _num_in(parsed, "cell", Core.CELL_MIN, Core.CELL_MAX):
 		d["cell"] = int(parsed["cell"])
+	# A preset always names the PPI it stands for; Custom stays Custom.
+	if d["preset"] != 0 and d["preset"] != preset_for(d["ppi"]):
+		d["preset"] = preset_for(d["ppi"])
 	return d
 
 

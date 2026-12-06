@@ -58,3 +58,19 @@ func test_not_json_gives_defaults():
 	f.close()
 	t.assert_eq(_settings().load_settings(dir)["ppi"], 100, "ppi")
 	return true
+
+
+func test_preset_agrees_with_ppi():
+	var dir = _dir("s_mismatch")
+	var f = File.new()
+	f.open(dir.plus_file("settings.json"), File.WRITE)
+	f.store_string("{\"ppi\": 100, \"preset\": 1}")
+	f.close()
+	var d = _settings().load_settings(dir)
+	t.assert_eq(d["ppi"], 100, "ppi kept")
+	t.assert_eq(d["preset"], 2, "preset follows the PPI")
+	f.open(dir.plus_file("settings.json"), File.WRITE)
+	f.store_string("{\"ppi\": 123, \"preset\": 0}")
+	f.close()
+	t.assert_eq(_settings().load_settings(dir)["preset"], 0, "custom stays custom")
+	return true

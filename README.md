@@ -65,12 +65,13 @@ it with `cartouche validate mod`.
 
 ### Release
 
-1. Set `version` in `mod\mod.json` (`X.Y.Z`) and test the mod on every
-   Wonderdraft version in `supported_wonderdraft`.
+1. Set `version` in `mod\mod.json` (`X.Y.Z`), give the release its date in
+   [CHANGELOG.md](CHANGELOG.md), and test the mod on every Wonderdraft
+   version in `supported_wonderdraft`.
 2. `python tools\release.py` writes `dist\uvtt-export-<version>.zip` and
    `dist\mod.json`, the release manifest (the ZIP's address and SHA-256).
-3. Make a GitHub release tagged `<version>` (no `v`), marked Latest, and
-   attach both files.
+3. Make a GitHub release tagged `<version>` (no `v`), marked Latest, with
+   the version's CHANGELOG section as its notes, and attach both files.
 4. If what users see or do changed, update the
    [docs](https://knownframe.com/uvtt-export/docs/) for the release, taking a
    snapshot of the current docs first.

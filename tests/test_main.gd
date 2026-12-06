@@ -92,3 +92,46 @@ func test_picking_our_type_swaps_ok_for_export():
 	main.free()
 	_fake().teardown(t.root)
 	return true
+
+
+const STUB_RUNNER = "extends Node\nvar busy = false\nvar got = null\nfunc run(o):\n\tgot = o\n"
+
+
+func test_open_folder_follows_only_a_shown_box():
+	_fake().build(t.root)
+	var main = _start_main()
+	main._check()
+	var options = t.root.get_node("Editor/Export_Options_Dialog")
+	var type = options.get_node("VBoxContainer/Type_OptionButton")
+	type.select(4)
+	var stub = Node.new()
+	var s = GDScript.new()
+	s.source_code = STUB_RUNNER
+	s.reload()
+	stub.set_script(s)
+	main._ui.runner = stub
+	var box = options.get_node("VBoxContainer/OpenFolder_CheckBox")
+	box.pressed = true
+	box.visible = false
+	main._ui._on_custom_action("uvtt_export")
+	t.assert_eq(stub.got["open_folder"], false, "a hidden box doesn't open the folder")
+	box.visible = true
+	main._ui._on_custom_action("uvtt_export")
+	t.assert_eq(stub.got["open_folder"], true, "a shown, ticked box does")
+	stub.free()
+	main.free()
+	_fake().teardown(t.root)
+	return true
+
+
+func test_plan_without_global_is_not_ok():
+	_fake().build(t.root)
+	var main = _start_main()
+	main._check()
+	t.root.get_node("global").free()
+	var plan = main._ui.current_plan()
+	t.assert_eq(plan["ok"], false, "not ok")
+	t.assert_true(plan["error"] != "", "says why")
+	main.free()
+	_fake().teardown(t.root)
+	return true

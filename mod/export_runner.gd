@@ -19,6 +19,9 @@ var timeout_ms = -1
 
 var _picked = ""
 var _picking = false
+# Set when a render was given up while Wonderdraft kept rendering: what to put
+# back and remove once it has finished (see finish_late).
+var _late = null
 
 
 # options: {grid, ppi, cell, trace, open_folder, grid_settings} and optionally
@@ -27,13 +30,13 @@ func run(options):
 	if busy:
 		_error("A Universal VTT export is already running. Try again when it has finished.")
 		return
-	var export_dialog = get_node(EXPORT_PATH) if has_node(EXPORT_PATH) else null
+	var export_dialog = Core.node_or_null(self, EXPORT_PATH)
 	if export_dialog == null or export_dialog.is_exporting:
 		_error("Another export is still running. Try again when it has finished.")
 		return
-	var g = get_node("/root/global") if has_node("/root/global") else null
+	var g = Core.node_or_null(self, Core.GLOBAL)
 	if g == null or g.canvas == null or g.canvas.grid == null:
-		_error("Open a map first.")
+		_error(Core.MSG_NO_MAP)
 		return
 	var plan = Core.plan_export(g.map_width, g.map_height, options["grid_settings"], options["ppi"], options["cell"])
 	if not plan["ok"]:
@@ -51,7 +54,7 @@ func run(options):
 	if typeof(path) != TYPE_STRING or path == "":
 		busy = false
 		return
-	if path.get_extension() == "":
+	if path.get_extension().to_lower() != "dd2vtt":
 		path += ".dd2vtt"
 	g.config.set_value("Export", "last_directory", path.get_base_dir())
 
@@ -73,15 +76,19 @@ func run(options):
 	var deadline = OS.get_ticks_msec() + limit
 	while export_dialog.is_exporting and OS.get_ticks_msec() < deadline:
 		yield(get_tree(), "idle_frame")
-	var finished = not export_dialog.is_exporting
-	grid_node.visible = grid_was
-	export_dialog.export_trace = trace_was
-	export_dialog.zoom = zoom_was
+	var state = {"export_dialog": export_dialog, "grid_node": grid_node, "grid": grid_was,
+		"trace": trace_was, "zoom": zoom_was, "files": [render, scaled]}
+	if export_dialog.is_exporting:
+		# Wonderdraft is still rendering: leave its settings alone and stay
+		# busy until it is done, then put them back (finish_late).
+		_late = state
+		set_process(true)
+		_error("Wonderdraft's export did not finish within %d seconds. Nothing was written." % (limit / 1000))
+		return
+	_restore(state)
 
 	var message = ""
-	if not finished:
-		message = "Wonderdraft's export did not finish within %d seconds. Nothing was written." % (limit / 1000)
-	elif not dir.file_exists(render):
+	if not dir.file_exists(render):
 		message = "Wonderdraft's render failed. Nothing was written."
 	else:
 		var err = _scale(render, scaled, plan)
@@ -91,8 +98,7 @@ func run(options):
 			err = Core.write_uvtt(path, options["ppi"], plan["map_size"], scaled)
 			if err != OK:
 				message = "Could not write %s (error %d)." % [path, err]
-	dir.remove(render)
-	dir.remove(scaled)
+	_remove_files(state)
 	busy = false
 	if message != "":
 		_error(message)
@@ -100,6 +106,38 @@ func run(options):
 	print("uvtt-export: wrote %s (%d x %d px, %s grid px)" % [path, plan["out_w"], plan["out_h"], options["ppi"]])
 	if options["open_folder"]:
 		OS.shell_open(path.get_base_dir())
+
+
+func _ready():
+	set_process(false)
+
+
+func _process(_delta):
+	finish_late()
+
+
+# After a render that was given up: once Wonderdraft has finished it, puts the
+# settings back, removes the late files and ends the busy state.
+func finish_late():
+	if _late == null or _late["export_dialog"].is_exporting:
+		return
+	_restore(_late)
+	_remove_files(_late)
+	_late = null
+	busy = false
+	set_process(false)
+
+
+func _restore(state):
+	state["grid_node"].visible = state["grid"]
+	state["export_dialog"].export_trace = state["trace"]
+	state["export_dialog"].zoom = state["zoom"]
+
+
+func _remove_files(state):
+	var dir = Directory.new()
+	for f in state["files"]:
+		dir.remove(f)
 
 
 # Crops the render to the first grid line and scales it to the output size.
@@ -166,7 +204,7 @@ func _on_pick_closed():
 
 func _error(text):
 	print("uvtt-export: " + text)
-	var g = get_node("/root/global") if has_node("/root/global") else null
+	var g = Core.node_or_null(self, Core.GLOBAL)
 	if g == null or g.editor == null or g.editor.warning_dialog == null:
 		return
 	var w = g.editor.warning_dialog

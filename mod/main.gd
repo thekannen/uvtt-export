@@ -66,10 +66,8 @@ func _missing():
 		return "Wonderdraft's export dialogs were not found"
 	if get_node(TYPE_PATH).get_item_count() < 4:
 		return "Wonderdraft's export types are not set up yet"
-	var export_dialog = get_node(EXPORT_PATH)
-	for method in ["export_image"]:
-		if not export_dialog.has_method(method):
-			return "Wonderdraft's export dialog has no " + method
+	if not get_node(EXPORT_PATH).has_method("export_image"):
+		return "Wonderdraft's export dialog has no export_image"
 	return ""
 
 

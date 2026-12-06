@@ -54,7 +54,7 @@ func install(options_dialog):
 	_place_beside_ok(_button)
 	dialog.connect("custom_action", self, "_on_custom_action")
 	dialog.connect("about_to_show", self, "_refresh")
-	_type.connect("item_selected", self, "_on_type_selected")
+	_type.connect("item_selected", self, "_refresh")
 	_refresh()
 
 
@@ -77,7 +77,7 @@ func _alive():
 func _exit_tree():
 	if not _alive():
 		return
-	for pair in [[dialog, "custom_action", "_on_custom_action"], [dialog, "about_to_show", "_refresh"], [_type, "item_selected", "_on_type_selected"]]:
+	for pair in [[dialog, "custom_action", "_on_custom_action"], [dialog, "about_to_show", "_refresh"], [_type, "item_selected", "_refresh"]]:
 		if pair[0].is_connected(pair[1], self, pair[2]):
 			pair[0].disconnect(pair[1], self, pair[2])
 
@@ -95,7 +95,7 @@ func _build_rows():
 	_grid = CheckBox.new()
 	_grid.text = "Draw the map's grid"
 	_grid.pressed = _settings["grid"]
-	_grid.connect("toggled", self, "_on_changed")
+	_grid.connect("toggled", self, "_refresh")
 	rows.add_child(_grid)
 
 	_preset = OptionButton.new()
@@ -109,8 +109,8 @@ func _build_rows():
 	_ppi.connect("value_changed", self, "_on_ppi")
 	_add_labelled(rows, "Grid PPI (px per cell)", _ppi)
 
-	_cell = _spin(16, 512, _settings["cell"])
-	_cell.connect("value_changed", self, "_on_changed")
+	_cell = _spin(Core.CELL_MIN, Core.CELL_MAX, _settings["cell"])
+	_cell.connect("value_changed", self, "_refresh")
 	_cell_label = _add_labelled(rows, "Cell Size (map px; the map has no grid)", _cell)
 
 	_readout = Label.new()
@@ -143,32 +143,26 @@ func _selected():
 	return _type.selected == _item
 
 
-func _on_type_selected(_index):
-	_refresh()
-
-
 func _on_preset(index):
 	var ppi = int(Core.PRESETS[index][1])
 	if ppi > 0:
 		_quiet = true
 		_ppi.value = ppi
 		_quiet = false
-	_on_changed(null)
+	_refresh()
 
 
 func _on_ppi(_value):
-	if not _quiet:
-		_preset.selected = Settings.preset_for(_ppi.value)
-	_on_changed(null)
-
-
-func _on_changed(_value):
+	if _quiet:
+		return
+	_preset.selected = Settings.preset_for(_ppi.value)
 	_refresh()
 
 
 # Shows our rows and button in place of OK while our type is picked, and
-# puts the readout in step with the open map.
-func _refresh():
+# puts the readout in step with the open map. Connected to signals with and
+# without an argument, which it ignores.
+func _refresh(_arg = null):
 	if not _alive():
 		return
 	var ours = _selected()
@@ -180,10 +174,10 @@ func _refresh():
 		dialog.rect_size = _base_size
 		return
 	var grid = grid_settings()
-	var no_grid = int(Core._dget(grid, "pattern", 0)) == Core.PATTERN_NONE
+	var no_grid = Core.pattern(grid) == Core.PATTERN_NONE
 	_cell_label.visible = no_grid
 	_cell.visible = no_grid
-	var plan = current_plan()
+	var plan = _plan_for(grid)
 	if not plan["ok"]:
 		_readout.text = plan["error"]
 		_readout.autowrap = true
@@ -207,7 +201,7 @@ func options():
 
 # The map's grid as Wonderdraft's grid tool saves it, or null.
 func grid_settings():
-	var g = get_node_or_null_compat("/root/global")
+	var g = Core.node_or_null(self, Core.GLOBAL)
 	if g == null or g.canvas == null or not g.canvas.has_node(GRID_TOOL):
 		return null
 	var grid_tool = g.canvas.get_node(GRID_TOOL)
@@ -217,13 +211,14 @@ func grid_settings():
 
 
 func current_plan():
-	var g = get_node_or_null_compat("/root/global")
-	var o = options()
-	return Core.plan_export(g.map_width, g.map_height, grid_settings(), o["ppi"], o["cell"])
+	return _plan_for(grid_settings())
 
 
-func get_node_or_null_compat(path):
-	return get_node(path) if has_node(path) else null
+func _plan_for(grid):
+	var g = Core.node_or_null(self, Core.GLOBAL)
+	if g == null:
+		return {"ok": false, "error": Core.MSG_NO_MAP}
+	return Core.plan_export(g.map_width, g.map_height, grid, int(_ppi.value), int(_cell.value))
 
 
 func _on_custom_action(action):
@@ -232,7 +227,10 @@ func _on_custom_action(action):
 	var o = options()
 	Settings.save_settings(data_dir, o)
 	o["trace"] = dialog.get_node("VBoxContainer/ExportTrace_CheckBox").pressed
-	o["open_folder"] = dialog.get_node("VBoxContainer/OpenFolder_CheckBox").pressed
+	# Wonderdraft's open-folder box counts only while the user can see it: a
+	# hidden box's stale value would open folders unasked.
+	var open_box = dialog.get_node("VBoxContainer/OpenFolder_CheckBox")
+	o["open_folder"] = open_box.visible and open_box.pressed
 	o["grid_settings"] = grid_settings()
 	if dialog.has_method("save_settings"):
 		dialog.save_settings()
